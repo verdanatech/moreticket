@@ -27,19 +27,24 @@
  --------------------------------------------------------------------------
  */
 
-define('PLUGIN_MORETICKET_VERSION', '1.7.4');
+define('PLUGIN_MORETICKET_VERSION', '1.8.2');
+
+global $CFG_GLPI;
+
+use Glpi\Plugin\Hooks;
 
 if (!defined("PLUGIN_MORETICKET_DIR")) {
     define("PLUGIN_MORETICKET_DIR", Plugin::getPhpDir("moreticket"));
-    define("PLUGIN_MORETICKET_DIR_NOFULL", Plugin::getPhpDir("moreticket", false));
-    define("PLUGIN_MORETICKET_WEBDIR", Plugin::getWebDir("moreticket"));
+//    define("PLUGIN_MORETICKET_WEBDIR", Plugin::getPhpDir("moreticket", false));
+    $root = $CFG_GLPI['root_doc'] . '/plugins/moreticket';
+    define("PLUGIN_MORETICKET_WEBDIR", $root);
 }
 
 // Init the hooks of the plugins -Needed
 function plugin_init_moreticket() {
     global $PLUGIN_HOOKS;
 
-    $PLUGIN_HOOKS['add_css']['moreticket'][]      = 'css/moreticket.css';
+    $PLUGIN_HOOKS[Hooks::ADD_CSS]['moreticket'][]      = 'css/moreticket.css';
     $PLUGIN_HOOKS['csrf_compliant']['moreticket'] = true;
     $PLUGIN_HOOKS['change_profile']['moreticket'] = ['PluginMoreticketProfile', 'initProfile'];
 
@@ -50,10 +55,12 @@ function plugin_init_moreticket() {
             $config = new PluginMoreticketConfig();
 
 //            if (Session::haveRight("plugin_moreticket_justification", READ)) {
-                $PLUGIN_HOOKS['add_javascript']['moreticket'] = ["scripts/moreticket.js"];
+                $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['moreticket'][] = "scripts/moreticket.js";
+            $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['moreticket'][] = "scripts/config.js";
+
+
 //            }
             if ($config->useDurationSolution() == true) {
-                $PLUGIN_HOOKS['post_item_form']['moreticket'] = ['PluginMoreticketSolution', 'showFormSolution'];
                 $PLUGIN_HOOKS['pre_item_add']['moreticket']   =
                     ['ITILSolution' => ['PluginMoreticketSolution', 'beforeAdd']];
             }
@@ -70,7 +77,7 @@ function plugin_init_moreticket() {
                            //                      || $config->useQuestion() == true
                            || $config->useUrgency() == true
                            || $config->useDurationSolution() == true)) {
-                    $PLUGIN_HOOKS['add_javascript']['moreticket'][] = 'scripts/moreticket_load_scripts.js.php';
+                    $PLUGIN_HOOKS[Hooks::ADD_JAVASCRIPT]['moreticket'][] = 'scripts/moreticket_load_scripts.js.php';
                 }
                 $PLUGIN_HOOKS['config_page']['moreticket'] = 'front/config.form.php';
 
@@ -87,19 +94,25 @@ function plugin_init_moreticket() {
 
                 $PLUGIN_HOOKS['item_add']['moreticket']['Document']            = ['PluginMoreticketTicket', 'afterAddDocument'];
                 $PLUGIN_HOOKS['item_update']['moreticket']['TicketValidation'] = ['PluginMoreticketTicket', 'afterUpdateValidation'];
+                $PLUGIN_HOOKS['item_add']['moreticket'] ['TicketTask'] = ['PluginMoreticketTicket', 'afterAddTask'];
+                $PLUGIN_HOOKS['item_add']['moreticket']['ITILFollowup'] = ['PluginMoreticketTicket', 'afterAddFollowupTech'];
             }
 
             $PLUGIN_HOOKS['item_add']['moreticket']['ITILFollowup'] = ['PluginMoreticketNotificationTicket', 'afterAddFollowup'];
 
             if (Session::haveRight("plugin_moreticket_hide_task_duration", READ)) {
-                $PLUGIN_HOOKS['add_css']['moreticket'][] = 'css/hide_task_duration.css';
+                $PLUGIN_HOOKS[Hooks::ADD_CSS]['moreticket'][] = 'css/hide_task_duration.css';
             }
 
             if (Session::haveRight('plugin_moreticket', READ)) {
                 Plugin::registerClass('PluginMoreticketWaitingTicket', ['addtabon' => 'Ticket']);
                 Plugin::registerClass('PluginMoreticketCloseTicket', ['addtabon' => 'Ticket']);
             }
+
+            $PLUGIN_HOOKS['post_item_form']['moreticket'] = 'plugin_moreticket_post_item_form';
+            $PLUGIN_HOOKS['pre_item_form']['moreticket'] = 'plugin_moreticket_pre_item_form';
         }
+
         //      if (isset($_SESSION['glpiactiveprofile']['interface'])
         //          && $_SESSION['glpiactiveprofile']['interface'] == 'central') {
         //         $PLUGIN_HOOKS['pre_item_form']['moreticket'] = [PluginMoreticketTicket::class, 'displaySaveButton'];
@@ -116,15 +129,22 @@ function plugin_version_moreticket() {
     return [
         'name'         => __('More ticket', 'moreticket'),
         'version'      => PLUGIN_MORETICKET_VERSION,
-        'author'       => "<a href='http://blogglpi.infotel.com'>Infotel</a>",
+        'author'       => "<a href='https//blogglpi.infotel.com'>Infotel</a>, Xavier CAILLAUD",
         'homepage'     => "https://github.com/InfotelGLPI/moreticket",
         'license'      => 'GPLv2+',
         'requirements' => [
             'glpi' => [
-                'min' => '10.0',
-                'max' => '11.0',
+                'min' => '11.0',
+                'max' => '12.0',
                 'dev' => false
             ]
         ]
     ];
+}
+
+function plugin_moreticket_geturl(): string
+{
+    /** @var array $CFG_GLPI */
+    global $CFG_GLPI;
+    return sprintf('%s/plugins/moreticket/', $CFG_GLPI['url_base']);
 }

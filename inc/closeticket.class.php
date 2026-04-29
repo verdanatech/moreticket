@@ -37,9 +37,9 @@ if (!defined('GLPI_ROOT')) {
 class PluginMoreticketCloseTicket extends CommonDBTM
 {
 
-    static $types = ['Ticket'];
-    var $dohistory = true;
-    static $rightname = "plugin_moreticket";
+    public static $types = ['Ticket'];
+    public $dohistory = true;
+    public static $rightname = "plugin_moreticket";
 
     /**
      * Have I the global right to "create" the Object
@@ -47,9 +47,8 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return booleen
      **/
-    static function canCreate()
+    public static function canCreate(): bool
     {
-
         if (static::$rightname) {
             return Session::haveRight(static::$rightname, UPDATE);
         }
@@ -64,9 +63,8 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return array|string
      */
-    function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
+    public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
-
         $config = new PluginMoreticketConfig();
 
         if (!$withtemplate) {
@@ -75,9 +73,13 @@ class PluginMoreticketCloseTicket extends CommonDBTM
                 && $config->closeInformations()) {
                 if ($_SESSION['glpishow_count_on_tabs']) {
                     $dbu = new DbUtils();
-                    return self::createTabEntry(__('Close ticket informations', 'moreticket'),
-                        $dbu->countElementsInTable($this->getTable(),
-                            ["tickets_id" => $item->getID()]));
+                    return self::createTabEntry(
+                        __('Close ticket informations', 'moreticket'),
+                        $dbu->countElementsInTable(
+                            $this->getTable(),
+                            ["tickets_id" => $item->getID()]
+                        )
+                    );
                 }
                 return __('Close ticket informations', 'moreticket');
             }
@@ -97,15 +99,13 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return bool|true
      */
-    static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
+    public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
     {
-
         $config = new PluginMoreticketConfig();
 
         if ($item->getType() == 'Ticket'
             && ($item->fields['status'] == Ticket::CLOSED)
             && $config->closeInformations()) {
-
             self::showForTicket($item);
         }
 
@@ -122,7 +122,6 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      */
     public static function getTypeName($nb = 0)
     {
-
         return __('Close ticket informations', 'moreticket');
     }
 
@@ -133,7 +132,7 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return bool
      */
-    static function checkMandatory($values)
+    public static function checkMandatory($values)
     {
         $checkKo = [];
 
@@ -158,7 +157,15 @@ class PluginMoreticketCloseTicket extends CommonDBTM
         }
 
         if (in_array(1, $checkKo)) {
-            Session::addMessageAfterRedirect(__('Ticket cannot be closed', 'moreticket') . "<br>" . _n('Mandatory field', 'Mandatory fields', 2) . " : " . implode(', ', $msg), false, ERROR);
+            Session::addMessageAfterRedirect(
+                __('Ticket cannot be closed', 'moreticket') . "<br>" . _n(
+                    'Mandatory field',
+                    'Mandatory fields',
+                    2
+                ) . " : " . implode(', ', $msg),
+                false,
+                ERROR
+            );
             return false;
         }
         return true;
@@ -169,9 +176,8 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return bool
      */
-    static function showForTicket(Ticket $item)
+    public static function showForTicket(Ticket $item)
     {
-
         if (!self::canView()) {
             return false;
         }
@@ -182,7 +188,7 @@ class PluginMoreticketCloseTicket extends CommonDBTM
 
         echo "<form name='form' method='post' action='" . Toolbox::getItemTypeFormURL(__CLASS__) . "'>";
 
-        echo "<div align='center'><table class='tab_cadre_fixe'>";
+        echo "<div class='center'><table class='tab_cadre_fixe'>";
         echo "<tr><th colspan='2'>" . __('Close ticket informations', 'moreticket') . "</th></tr>";
 
         // Writer
@@ -211,10 +217,12 @@ class PluginMoreticketCloseTicket extends CommonDBTM
         echo __('Comments');
         echo "</td>";
         echo "<td>";
-        Html::textarea(['name' => 'comment',
+        Html::textarea([
+            'name' => 'comment',
             'cols' => 80,
             'rows' => 8,
-            'enable_richtext' => false]);
+            'enable_richtext' => false
+        ]);
         echo "</td>";
         echo "</tr>";
 
@@ -257,7 +265,6 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      **/
     public function rawSearchOptions()
     {
-
         $tab = parent::rawSearchOptions();
 
         $tab[] = [
@@ -303,9 +310,8 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *    when done.
      *     - withtemplate boolean : template or basic item
      */
-    static function showList($item, $canedit)
+    public static function showList($item, $canedit)
     {
-
         // validation des droits
         if (!self::canView()) {
             return false;
@@ -320,18 +326,21 @@ class PluginMoreticketCloseTicket extends CommonDBTM
         $rand = mt_rand();
 
         // Get close informations
-        $data = self::getCloseTicketFromDB($item->getField('id'), ['start' => $start,
-            'limit' => $_SESSION['glpilist_limit']]);
+        $data = self::getCloseTicketFromDB($item->getField('id'), [
+            'start' => $start,
+            'limit' => $_SESSION['glpilist_limit']
+        ]);
         $dbu = new DbUtils();
-        $number = $dbu->countElementsInTable("glpi_plugin_moreticket_closetickets",
-            ['tickets_id' => $item->getField('id')]);
+        $number = $dbu->countElementsInTable(
+            "glpi_plugin_moreticket_closetickets",
+            ['tickets_id' => $item->getField('id')]
+        );
         if ($number == 0) {
             echo "<div class='center'>";
             echo "<table class='tab_cadre_fixe'>";
             echo "<tr><th>" . __('No historical') . "</th></tr>";
             echo "</table>";
             echo "</div><br>";
-
         } else {
             $doc = new Document();
             echo "<div class='left'>";
@@ -402,15 +411,17 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return bool
      */
-    static function getCloseTicketFromDB($tickets_id, $options = [])
+    public static function getCloseTicketFromDB($tickets_id, $options = [])
     {
         $dbu = new DbUtils();
-        $data = $dbu->getAllDataFromTable("glpi_plugin_moreticket_closetickets",
+        $data = $dbu->getAllDataFromTable(
+            "glpi_plugin_moreticket_closetickets",
             ['tickets_id' => $tickets_id] +
             ['ORDER' => 'date DESC'] +
             ['START' => (int)$options['start']] +
             ['LIMIT' => (int)$options['limit']],
-            false);
+            false
+        );
 
         return $data;
     }
@@ -425,7 +436,7 @@ class PluginMoreticketCloseTicket extends CommonDBTM
      *
      * @return Nothing (display)
      * */
-    function showForm($ID, $options = [])
+    public function showForm($ID, $options = [])
     {
         global $CFG_GLPI;
 
@@ -472,8 +483,7 @@ class PluginMoreticketCloseTicket extends CommonDBTM
         ]);
         echo Html::hidden("_render_twig", ['value' => true]);
 
-        $JS = <<<JAVASCRIPT
-               function solutiontemplate_update{$rand}(value) {
+        $JS = "function solutiontemplate_update{$rand}(value) {
                   $.ajax({
                      url: '{$CFG_GLPI['root_doc']}/ajax/solution.php',
                      type: 'POST',
@@ -481,15 +491,14 @@ class PluginMoreticketCloseTicket extends CommonDBTM
                         solutiontemplates_id: value
                      }
                   }).done(function(data) {
-                     tinymce.get("{$content_id}").setContent(data.content);
+                     tinymce.get('{$content_id}').setContent(data.content);
 
                      var solutiontypes_id = isNaN(parseInt(data.solutiontypes_id))
                         ? 0
                         : parseInt(data.solutiontypes_id);
-                     $("#dropdown_solutiontypes_id{$rand}").trigger("setValue", solutiontypes_id);
+                     $('#dropdown_solutiontypes_id{$rand}').trigger('setValue', solutiontypes_id);
                   });
-               }
-JAVASCRIPT;
+               }";
         echo Html::scriptBlock($JS);
 
         echo "</td></tr>";
@@ -500,10 +509,14 @@ JAVASCRIPT;
         if ($config->mandatorySolutionType() == true) {
             echo "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
         }
-        Dropdown::show('SolutionType',
-            ['value' => $ticket->getField('solutiontypes_id'),
+        Dropdown::show(
+            'SolutionType',
+            [
+                'value' => $ticket->getField('solutiontypes_id'),
                 'rand' => $rand,
-                'entity' => $ticket->getEntityID()]);
+                'entity' => $ticket->getEntityID()
+            ]
+        );
         echo "</td></tr>";
         echo "<tr><td>";
         echo __('Solution description', 'moreticket') . "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
@@ -512,7 +525,8 @@ JAVASCRIPT;
         if (!isset($ticket->fields['solution'])) {
             $ticket->fields['solution'] = '';
         }
-        Html::textarea(['name' => 'solution',
+        Html::textarea([
+            'name' => 'solution',
             'value' => stripslashes($ticket->fields['solution']),
             'rand' => $rand,
             'editor_id' => $content_id,
@@ -533,6 +547,35 @@ JAVASCRIPT;
         //                      'enable_richtext' => false]);
         //      echo "</div>";
         echo "</td></tr>";
+        $use_duration_solution = $config->useDurationSolution();
+
+        if (!isset($ticket->fields['duration_solution'])) {
+            $ticket->fields['duration_solution'] = '';
+        }
+
+        if ($use_duration_solution == 1) {
+            echo "<tr><td>";
+            echo __('Duration');
+            if ($config->isMandatorysolution()) {
+                echo "&nbsp;<span style='color:red'>*</span>&nbsp;";
+            }
+            $rand = mt_rand();
+            echo "<span id='duration_solution_" . $rand . $ticket->fields['id'] . "'>";
+            $toadd = [];
+            for ($i = 9; $i <= 100; $i++) {
+                $toadd[] = $i * HOUR_TIMESTAMP;
+            }
+            Dropdown::showTimeStamp("duration_solution", [
+                'min' => 0,
+                'max' => 8 * HOUR_TIMESTAMP,
+                'value' => $ticket->fields['duration_solution'],
+                'inhours' => true,
+                'toadd' => $toadd
+            ]);
+            echo "</span>";
+            echo "</td></tr>";
+        }
+
         echo "</table>";
         echo "</div>";
     }
@@ -544,7 +587,7 @@ JAVASCRIPT;
      *
      * @return bool
      */
-    static function preAddCloseTicket($item)
+    public static function preAddCloseTicket($item)
     {
         if (!is_array($item->input) || !count($item->input)) {
             // Already cancel by another plugin
@@ -561,12 +604,11 @@ JAVASCRIPT;
                 $solution_status = array_keys($array);
 
                 // Then we add tickets informations
-                if (isset($item->input['id'])
-                    && isset($item->input['status'])
+                if (isset($item->input['status'])
                     && in_array($item->input['status'], $solution_status)) {
                     if (self::checkMandatory($item->input)) {
                         // Add followup on immediate ticket closing
-                        if ($item->input['id'] == 0) {
+                        if (!isset($item->input['id']) || $item->input['id'] == 0) {
                             $item->input['statusold'] = $item->input['status'];
                             $item->input['status'] = 0;
                         }
@@ -584,9 +626,8 @@ JAVASCRIPT;
         return false;
     }
 
-    static function postAddCloseTicket(Ticket $item)
+    public static function postAddCloseTicket(Ticket $item)
     {
-
         if (!is_array($item->input) || !count($item->input)) {
             // Already cancel by another plugin
             return false;
@@ -599,36 +640,30 @@ JAVASCRIPT;
             // Get allowed status
             $array = json_decode($config->solutionStatus(), true);
             if (is_array($array)) {
-                $solution_status = array_keys($array);
-
                 // Then we add tickets informations
-                if (isset($item->input['id'])
-                    && isset($item->input['status'])
-                    && $item->input['status'] == 0) {
-
+                if (isset($item->fields['id'])
+                    && isset($item->input['statusold'])) {
                     $input = [];
                     $input['itemtype'] = 'Ticket';
                     $input['items_id'] = $item->getID();
                     $input['content'] = $item->input['solution'];
                     $input['date_creation'] = $item->input['date'];
+                    $input['status'] = 3;
                     $input['solutiontypes_id'] = $item->input['solutiontypes_id'];
+
+                    $input['duration_solution'] = $item->input['duration_solution'];
 
                     $itilsolution = new ITILSolution();
                     $id = $itilsolution->add($input);
-
-                    //Validate solution if ticket closed
-                    if (in_array($item->input['status'], $solution_status)) {
-                        $inputUpd['status'] = 3;
-                        $inputUpd['id'] = $id;
-                        $itilsolution->update($inputUpd);
+                    if ($id > 0) {
+                        $item->update([
+                            'id' => $item->fields['id'],
+                            'status' => $item->input['statusold']
+                        ]);
                     }
-
-                    $item->update(['id' => $item->fields['id'],
-                        'status' => $item->input['statusold']]);
                 }
             }
         }
-
     }
 
     /**
@@ -636,13 +671,14 @@ JAVASCRIPT;
      */
     public function post_addItem()
     {
-
         $dbu = new DbUtils();
 
         $changes[0] = '0';
         $changes[1] = '';
-        $changes[2] = sprintf(__('%1$s added closing informations', 'moreticket'),
-            $dbu->getUserName(Session::getLoginUserID()));
+        $changes[2] = sprintf(
+            __('%1$s added closing informations', 'moreticket'),
+            $dbu->getUserName(Session::getLoginUserID())
+        );
         Log::history($this->fields['tickets_id'], 'Ticket', $changes, 0, Log::HISTORY_LOG_SIMPLE_MESSAGE);
 
         parent::post_addItem();
@@ -656,13 +692,14 @@ JAVASCRIPT;
      */
     public function post_updateItem($history = 1)
     {
-
         $dbu = new DbUtils();
 
         $changes[0] = '0';
         $changes[1] = '';
-        $changes[2] = sprintf(__('%1$s updated closing informations', 'moreticket'),
-            $dbu->getUserName(Session::getLoginUserID()));
+        $changes[2] = sprintf(
+            __('%1$s updated closing informations', 'moreticket'),
+            $dbu->getUserName(Session::getLoginUserID())
+        );
         Log::history($this->fields['tickets_id'], 'Ticket', $changes, 0, Log::HISTORY_LOG_SIMPLE_MESSAGE);
 
         parent::post_updateItem();
@@ -676,13 +713,14 @@ JAVASCRIPT;
      */
     public function post_purgeItem($history = 1)
     {
-
         $dbu = new DbUtils();
 
         $changes[0] = '0';
         $changes[1] = '';
-        $changes[2] = sprintf(__('%1$s deleted closing informations', 'moreticket'),
-            $dbu->getUserName(Session::getLoginUserID()));
+        $changes[2] = sprintf(
+            __('%1$s deleted closing informations', 'moreticket'),
+            $dbu->getUserName(Session::getLoginUserID())
+        );
         Log::history($this->fields['tickets_id'], 'Ticket', $changes, 0, Log::HISTORY_LOG_SIMPLE_MESSAGE);
 
         parent::post_updateItem();
@@ -694,15 +732,13 @@ JAVASCRIPT;
      *
      * @param \Ticket $ticket
      */
-    static function cleanCloseTicket(Ticket $ticket)
+    public static function cleanCloseTicket(Ticket $ticket)
     {
-
         $fields = ['solutiontemplates_id', 'solution', 'solutiontypes_id'];
         foreach ($fields as $field) {
             if (isset($ticket->input[$field])) {
                 unset($ticket->input[$field]);
             }
         }
-
     }
 }

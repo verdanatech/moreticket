@@ -45,20 +45,8 @@
                     } else {
                         setTimeout(function () {
                             object.updateTicket(tickets_id);
-                            object.updateTicketFollowup(tickets_id);
-                            object.updateTicketTask(tickets_id);
                         }, 100);
                     }
-                    // $("#tabspanel + div.ui-tabs").on("tabsload", function () {
-                    //     if (tickets_id == 0 || tickets_id == undefined) {
-                    //         // object.createTicket(tickets_id);
-                    //     } else {
-                    //         setTimeout(function () {
-                    //             object.updateTicket(tickets_id);
-                    //             object.updateTicketTask(tickets_id);
-                    //         }, 100);
-                    //     }
-                    // });
                 }
             });
         };
@@ -197,123 +185,6 @@
             });
         };
 
-
-        /**
-         * injectBlocWaiting followup
-         *
-         * @param tickets_id
-         */
-        this.updateTicketFollowup = function (tickets_id) {
-            //Inject Waiting ticket data
-            $.ajax({
-                url: object.params.root_doc + '/ajax/ticket.php',
-                data: {
-                    'tickets_id': tickets_id,
-                    'action': 'showFormTicketFollowup'
-                },
-                type: "POST",
-                dataType: "html",
-                success: function (response, opts) {
-                    if ($("#moreticket_waiting_ticket_followup").length != 0) {
-                        $("#moreticket_waiting_ticket_followup").remove();
-                    }
-                    var requester = response;
-
-                    var bloc_fup = $("input[type='checkbox'][name='pending']:first");
-                    // var div_task = $("input[type='checkbox'][name='pending']").closest('form').parent("div");
-
-                    if (bloc_fup != undefined) {
-
-                        $("input[type='checkbox'][name='pending']:first").closest('label').closest('span').parent().parent().parent().after(requester);
-
-                        $("#moreticket_waiting_ticket_followup").css({'display': 'none'});
-
-                        // bloc_task.each(function (index, value) {
-                            if (bloc_fup.is(':checked') === true) {
-                                $("#moreticket_waiting_ticket_followup").css({
-                                    'display': 'block',
-                                    'clear': 'both',
-                                    'text-align': 'center'
-                                });
-                            } else {
-                                $("#moreticket_waiting_ticket_followup").css({'display': 'none'});
-                            }
-                        // });
-                        // $("#x-split-button input[type='radio']").change(function () {
-                        bloc_fup.change(function () {
-                            if (bloc_fup.is(':checked') === true) {
-                                $("#moreticket_waiting_ticket_followup").css({
-                                    'display': 'block',
-                                    'clear': 'both',
-                                    'text-align': 'center'
-                                });
-                            } else {
-                                $("#moreticket_waiting_ticket_followup").css({'display': 'none'});
-                            }
-                        });
-                    }
-                }
-            });
-        };
-
-
-        /**
-         * injectBlocWaitingTask
-         *
-         * @param tickets_id
-         */
-        this.updateTicketTask = function (tickets_id) {
-            //Inject Waiting ticket data
-            $.ajax({
-                url: object.params.root_doc + '/ajax/ticket.php',
-                data: {
-                    'tickets_id': tickets_id,
-                    'action': 'showFormTicketTask'
-                },
-                type: "POST",
-                dataType: "html",
-                success: function (response, opts) {
-                    if ($("#moreticket_waiting_ticket_task").length != 0) {
-                        $("#moreticket_waiting_ticket_task").remove();
-                    }
-                    var requester = response;
-
-                    var bloc_task = $("input[type='checkbox'][name='pending']:last");
-                    // var div_task = $("input[type='checkbox'][name='pending']").closest('form').parent("div");
-
-                    if (bloc_task != undefined) {
-
-                        $("input[type='checkbox'][name='pending']:last").closest('label').closest('span').parent().parent().parent().after(requester);
-
-                        $("#moreticket_waiting_ticket_task").css({'display': 'none'});
-
-                        // bloc_task.each(function (index, value) {
-                        if (bloc_task.is(':checked') === true) {
-                            $("#moreticket_waiting_ticket_task").css({
-                                'display': 'block',
-                                'clear': 'both',
-                                'text-align': 'center'
-                            });
-                        } else {
-                            $("#moreticket_waiting_ticket_task").css({'display': 'none'});
-                        }
-                        // });
-                        // $("#x-split-button input[type='radio']").change(function () {
-                        bloc_task.change(function () {
-                            if (bloc_task.is(':checked') === true) {
-                                $("#moreticket_waiting_ticket_task").css({
-                                    'display': 'block',
-                                    'clear': 'both',
-                                    'text-align': 'center'
-                                });
-                            } else {
-                                $("#moreticket_waiting_ticket_task").css({'display': 'none'});
-                            }
-                        });
-                    }
-                }
-            });
-        };
         /**
          * moreticket_urgency
          */
@@ -371,7 +242,7 @@
                         var display = 0;
                         for (var i = 0; i < radio_urgency.length; i++) {
                             if (inarray(radio_urgency[i].value, object.params.urgency_ids)
-                                && object.params.use_urgency) {
+                                & object.params.use_urgency) {
                                 if (display === 0) {
                                     $("#justification").after(blocktoadd);
                                     display++;
@@ -381,7 +252,7 @@
                         // ON DISPLAY : Display or hide urgency type
                         // URGENCY TICKET
                         if (inarray($('input[name=urgency]:checked').val(), object.params.urgency_ids)
-                            && object.params.use_urgency) {
+                            & object.params.use_urgency) {
                             $("div#moreticket_urgency_ticket").css({'display': 'flex'});
                         } else {
                             $("div#moreticket_urgency_ticket").css({'display': 'none'});
@@ -389,7 +260,7 @@
                         // ONCLICK : Display urgency type
                         $("input[name=urgency]:radio").click(function () {
                             if (inarray($('input[name=urgency]:checked').val(), object.params.urgency_ids)
-                                && object.params.use_urgency) {
+                                & object.params.use_urgency) {
                                 $("div#moreticket_urgency_ticket").css({'display': 'flex'});
                             } else {
                                 $("div#moreticket_urgency_ticket").css({'display': 'none'});
@@ -484,75 +355,23 @@
             });
         };
 
-        // this.moreticket_solution = function () {
-        //    $(document).ready(function () {
-        //        // Only in ticket.php
-        //       if (location.pathname.indexOf('ticket.form.php') > 0) {
-        //           // get tickets_id
-        //           var tickets_id = object.urlParam(window.location.href, 'id');
-        //           //only in edit form
-        //          if (tickets_id == undefined || tickets_id == 0) {
-        //              return;
-        //          }
-        //
-        //             // Launched on each complete Ajax load
-        //             $(document).ajaxComplete(function (event, xhr, option) {
-        //                setTimeout(function () {
-        //                    // We execute the code only if the ticket form display request is done
-        //                   if (option.data != undefined) {
-        //                       var tid;
-        //                       // Get the right tab
-        //                      if (object.urlParam(option.data, 'type') == 'Solution'
-        //                           && (option.url.indexOf("ajax/timeline.php") != -1 || option.url.indexOf("ajax/viewsubitem.php") != -1)) {
-        //
-        //                          var solId = object.urlParam(option.data, '&id');
-        //
-        //                         if (solId == 0 || solId == undefined) {
-        //                             $.ajax({
-        //                                  url: options.root_doc + '/ajax/ticket.php',
-        //                                  type: "POST",
-        //                                  dataType: "html",
-        //                                  data: {
-        //                                     'tickets_id': tickets_id,
-        //                                     'tickettasks_id': tid,
-        //                                     'action': 'showFormSolution'
-        //                                  },
-        //                                  success: function (response, opts) {
-        //                                     if (object.params.div_kb) {
-        //                                         var inputAdd = $("select[name='_sol_to_kb']");
-        //                                     } else {
-        //                                         var inputAdd = $("select[id^='dropdown_solutiontypes_id']");
-        //                                     }
-        //                                        var solutionForm = inputAdd.closest("tr");
-        //                                     if ($("div[name='duration_solution_" + tid + "']").length == 0) {
-        //                                         $(response).insertAfter(solutionForm);
-        //                                     }
-        //
-        //                                        var scripts, scriptsFinder = /<script[^>]*>([\s\S]+?)<\/script>/gi;
-        //                                     while (scripts = scriptsFinder.exec(response)) {
-        //                                         eval(scripts[1]);
-        //                                     }
-        //                                  }
-        //                                });
-        //                         }
-        //                      }
-        //
-        //                   }
-        //                }, 100);
-        //             }, this);
-        //       }
-        //    });
-        // };
-
         function inarray(value, tab) {
-            response = false;
-            $.each(tab, function (key, value2) {
-                if (value == value2) {
-                    response = true;
-                }
-            });
-            return response;
-        };
+          let response = false;
+
+          if (!Array.isArray(tab)) {
+              return false; // sécurité : si ce n’est pas un tableau, on sort
+          }
+
+          $.each(tab, function (key, value2) {
+              if (value == value2) {
+                  response = true;
+                  return false; // break du $.each
+              }
+          });
+
+          return response;
+      };
+
 
         /**
          *  Get the form values and construct data url

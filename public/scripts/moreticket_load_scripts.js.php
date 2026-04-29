@@ -1,6 +1,6 @@
 <?php
 use Glpi\Event;
-include('../../../inc/includes.php');
+include('../../../../inc/includes.php');
 header('Content-Type: text/javascript');
 
 ?>
@@ -33,4 +33,8 @@ var root_moreticket_doc = "<?php echo PLUGIN_MORETICKET_WEBDIR; ?>";
    };
 }(jQuery));
 
-$(document).moreticket_load_scripts();
+$(document).ready(function() {
+    setTimeout(function() {
+        $(document).moreticket_load_scripts();
+    }, 1000);
+});

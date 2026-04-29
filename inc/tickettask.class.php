@@ -28,16 +28,17 @@
  */
 
 if (!defined('GLPI_ROOT')) {
-   die("Sorry. You can't access directly to this file");
+    die("Sorry. You can't access directly to this file");
 }
 
 
 /**
  * Class PluginMoreticketTicketTask
  */
-class PluginMoreticketTicketTask extends CommonITILTask {
+class PluginMoreticketTicketTask extends CommonITILTask
+{
 
-   static $rightname = "plugin_moreticket";
+    public static $rightname = "plugin_moreticket";
 
    /**
     * functions mandatory
@@ -47,52 +48,31 @@ class PluginMoreticketTicketTask extends CommonITILTask {
     *
     * @return string|translated
     */
-   public static function getTypeName($nb = 0) {
+    public static function getTypeName($nb = 0)
+    {
 
-      return _n('Ticket', 'Tickets', $nb);
-   }
+        return _n('Ticket', 'Tickets', $nb);
+    }
 
    /**
     * @param TicketTask $tickettask
     *
     * @return bool
     */
-   static function beforeAdd(TicketTask $tickettask) {
+    public static function beforeAdd(TicketTask $tickettask)
+    {
 
-      if (!is_array($tickettask->input) || !count($tickettask->input)) {
-         // Already cancel by another plugin
-         return false;
-      }
+        if (!is_array($tickettask->input) || !count($tickettask->input)) {
+           // Already cancel by another plugin
+            return false;
+        }
 
-      $config = new PluginMoreticketConfig();
+        $config = new PluginMoreticketConfig();
 
-      if (isset($tickettask->input['pending'])
+        if (isset($tickettask->input['pending'])
+          && $tickettask->input['pending']
           && $config->useWaiting() == true) {
-
-          $waiting_ticket = new PluginMoreticketWaitingTicket();
-          if (PluginMoreticketWaitingTicket::checkMandatory($tickettask->input)) {
-              if (isset($tickettask->input['date_report'])
-                  && ($tickettask->input['date_report'] == "0000-00-00 00:00:00"
-                      || empty($tickettask->input['date_report']))) {
-                  $tickettask->input['date_report'] = 'NULL';
-              }
-
-              $status = (in_array($tickettask->input['_job']->fields['status'],
-                                  [CommonITILObject::SOLVED, CommonITILObject::CLOSED]))
-                  ? CommonITILObject::ASSIGNED : $tickettask->input['_job']->fields['status'];
-
-              // Then we add tickets informations
-              $input = ['reason'                            => (isset($tickettask->input['reason'])) ? $tickettask->input['reason'] : "",
-                        'tickets_id'                        => $tickettask->input['tickets_id'],
-                        'date_report'                       => (isset($tickettask->input['date_report'])) ? $tickettask->input['date_report'] : "NULL",
-                        'date_suspension'                   => date("Y-m-d H:i:s"),
-                        'date_end_suspension'               => 'NULL',
-                        'status'                            => $status,
-                        'plugin_moreticket_waitingtypes_id' => (isset($item->input['plugin_moreticket_waitingtypes_id'])) ?? 0];
-              if ($waiting_ticket->add($input)) {
-                  unset($_SESSION['glpi_plugin_moreticket_waiting']);
-              }
-          }
-      }
-   }
+            PluginMoreticketWaitingTicket::addWaitingTicket($tickettask);
+        }
+    }
 }

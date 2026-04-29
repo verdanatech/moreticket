@@ -31,13 +31,16 @@ if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access directly to this file");
 }
 
+use Glpi\DBAL\QuerySubQuery;
+use Glpi\DBAL\QueryExpression;
+
 /**
  * Class PluginMoreticketWaitingTicket
  */
 class PluginMoreticketWaitingTicket extends CommonDBTM
 {
     public static $types     = ['Ticket'];
-    public        $dohistory = true;
+    public $dohistory = true;
     public static $rightname = "plugin_moreticket";
 
     /**
@@ -46,7 +49,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return booleen
      **/
-    public static function canCreate() {
+    public static function canCreate(): bool
+    {
         if (static::$rightname) {
             return Session::haveRight(static::$rightname, UPDATE);
         }
@@ -61,10 +65,15 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return string|translated
      */
-    public static function getTypeName($nb = 0) {
+    public static function getTypeName($nb = 0)
+    {
         return _n('Waiting ticket', 'Waiting tickets', $nb, 'moreticket');
     }
 
+    static function getIcon()
+    {
+        return "ti ti-clock-pause";
+    }
     /**
      * Display moreticket-item's tab for each users
      *
@@ -73,14 +82,14 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return array|string
      */
-    public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0) {
+    public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
+    {
         $config = new PluginMoreticketConfig();
 
         if (!$withtemplate) {
             if ($item->getType() == 'Ticket' && $config->useWaiting() == true) {
                 if ($_SESSION['glpishow_count_on_tabs']) {
                     $dbu = new DbUtils();
-                    $nb = self::getWaitingTicketFromDB($item->getID());
                     return self::createTabEntry(
                         self::getTypeName(2),
                         $dbu->countElementsInTable(
@@ -89,7 +98,7 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                         )
                     );
                 }
-                return self::getTypeName(2);
+                return self::createTabEntry(self::getTypeName(2));
             }
         }
         return '';
@@ -106,7 +115,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return bool|true
      */
-    public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0) {
+    public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
+    {
         if (in_array($item->getType(), PluginMoreticketWaitingTicket::getTypes(true))) {
             self::showForTicket($item);
         }
@@ -121,7 +131,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return bool
      */
-    public static function checkMandatory($values, $add = false) {
+    public static function checkMandatory($values, $add = false)
+    {
         $checkKo   = [];
         $dateError = false;
 
@@ -195,7 +206,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return Nothing (display)
      * */
-    public function showForm($ID, $options = []) {
+    public function showForm($ID, $options = [])
+    {
         // validation des droits
         if (!$this->canView()) {
             return false;
@@ -266,26 +278,23 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
     }
 
     /**
-     * Print the waiting ticket task form
-     *
-     * @param $ID integer ID of the item
-     * @param $options array
-     *     - target filename : where to go when done.
-     *     - withtemplate boolean : template or basic item
-     *
-     * @return Nothing (display)
-     * */
-    public function showFormTicketTask($ID, $options = []) {
+     * add waiting block form, with the plugin's waiting reason and postponement date
+     * @param int $tickets_id
+     * @param string $itilObject getType()
+     * @return void
+     */
+    public function addFormWaitingBlock($tickets_id, $itilObject)
+    {
         // validation des droits
         if (!$this->canView()) {
             return false;
         }
 
-        if ($ID > 0) {
-            if (self::getWaitingTicketFromDB($ID) === false) {
+        if ($tickets_id > 0) {
+            if (self::getWaitingTicketFromDB($tickets_id) === false) {
                 $this->getEmpty();
             } else {
-                $this->fields = self::getWaitingTicketFromDB($ID);
+                $this->fields = self::getWaitingTicketFromDB($tickets_id);
             }
         } else {
             // Create item
@@ -308,9 +317,17 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
 
         unset($_SESSION['glpi_plugin_moreticket_waiting']);
 
+        switch ($itilObject) {
+            case 'ITILFollowup':
+                $blockId = 'moreticket_waiting_ticket_followup';
+                break;
+            case 'TicketTask':
+                $blockId = 'moreticket_waiting_ticket_task';
+                break;
+        }
         $config = new PluginMoreticketConfig();
-
-        echo "<div class='spaced' id='moreticket_waiting_ticket_task'>";
+        // echo the form
+        echo "<div class='spaced' id='$blockId'>";
         echo "</br>";
         echo "<table id='cl_menu'>";
         echo "<tr class='tab_bg_1'><td>";
@@ -320,14 +337,6 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
         }
         echo Html::input('reason', ['value' => $this->fields['reason'], 'size' => 20]);
         echo "</td></tr>";
-        //        echo "<tr class='tab_bg_1'><td>";
-        //        echo PluginMoreticketWaitingType::getTypeName(1);
-        //        if ($config->mandatoryWaitingType() == true) {
-        //            echo "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
-        //        }
-        //        $opt = ['value' => $this->fields['plugin_moreticket_waitingtypes_id']];
-        //        Dropdown::show('PluginMoreticketWaitingType', $opt);
-        //        echo "</td></tr>";
         echo "<tr class='tab_bg_1'><td>";
         echo __('Postponement date', 'moreticket');
 
@@ -338,91 +347,56 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
             $this->fields['date_report'] = date("Y-m-d H:i:s");
         }
         Html::showDateTimeField("date_report", ['value'      => $this->fields['date_report'],
-                                                'maybeempty' => false]);
+            'maybeempty' => false]);
 
         echo "</td></tr>";
         echo "</table>";
         echo "</div>";
-    }
 
-    /**
-     * Print the waiting ticket task form
-     *
-     * @param $ID integer ID of the item
-     * @param $options array
-     *     - target filename : where to go when done.
-     *     - withtemplate boolean : template or basic item
-     *
-     * @return Nothing (display)
-     * */
-    public function showFormTicketFollowup($ID, $options = []) {
-        // validation des droits
-        if (!$this->canView()) {
-            return false;
+        switch ($itilObject) {
+            case "ITILFollowup":
+                $blockSelector = '#moreticket_waiting_ticket_followup';
+                $position = 'first';
+                break;
+            case "TicketTask":
+                $blockSelector = '#moreticket_waiting_ticket_task';
+                $position = 'last';
+                break;
         }
+        // position it with javascript and add the event to change its display
+        echo "<script>
+        $(document).ready(function() {
+           let switch_pending = $('input[type=\"checkbox\"][name=\"pending\"]:$position');
 
-        if ($ID > 0) {
-            if (self::getWaitingTicketFromDB($ID) === false) {
-                $this->getEmpty();
-            } else {
-                $this->fields = self::getWaitingTicketFromDB($ID);
-            }
-        } else {
-            // Create item
-            $this->getEmpty();
-        }
+                    if (switch_pending != undefined) {
+                        $('input[type=\"checkbox\"][name=\"pending\"]:$position').closest('label').closest('span').parent().parent().parent().after($('$blockSelector'));
 
-        // If values are saved in session we retrieve it
-        if (isset($_SESSION['glpi_plugin_moreticket_waiting'])) {
-            foreach ($_SESSION['glpi_plugin_moreticket_waiting'] as $key => $value) {
-                switch ($key) {
-                    case 'reason':
-                        $this->fields[$key] = stripslashes($value);
-                        break;
-                    default:
-                        $this->fields[$key] = $value;
-                        break;
-                }
-            }
-        }
+                        $('$blockSelector').css({'display': 'none'});
 
-        unset($_SESSION['glpi_plugin_moreticket_waiting']);
+                        if (switch_pending.is(':checked') === true) {
+                            $('$blockSelector').css({
+                                    'display': 'block',
+                                    'clear': 'both',
+                                    'text-align': 'center'
+                                });
+                        } else {
+                            $('$blockSelector').css({'display': 'none'});
+                        }
 
-        $config = new PluginMoreticketConfig();
-
-        echo "<div class='spaced' id='moreticket_waiting_ticket_followup'>";
-        echo "</br>";
-        echo "<table id='cl_menu'>";
-        echo "<tr class='tab_bg_1'><td>";
-        echo __('Reason', 'moreticket');
-        if ($config->mandatoryWaitingReason() == true) {
-            echo "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
-        }
-        echo Html::input('reason', ['value' => $this->fields['reason'], 'size' => 20]);
-        echo "</td></tr>";
-        //        echo "<tr class='tab_bg_1'><td>";
-        //        echo PluginMoreticketWaitingType::getTypeName(1);
-        //        if ($config->mandatoryWaitingType() == true) {
-        //            echo "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
-        //        }
-        //        $opt = ['value' => $this->fields['plugin_moreticket_waitingtypes_id']];
-        //        Dropdown::show('PluginMoreticketWaitingType', $opt);
-        //        echo "</td></tr>";
-        echo "<tr class='tab_bg_1'><td>";
-        echo __('Postponement date', 'moreticket');
-
-        if ($config->mandatoryReportDate() == true) {
-            echo "&nbsp;:&nbsp;<span style='color:red'>*</span>&nbsp;";
-        }
-        if ($this->fields['date_report'] == 'NULL') {
-            $this->fields['date_report'] = date("Y-m-d H:i:s");
-        }
-        Html::showDateTimeField("date_report", ['value'      => $this->fields['date_report'],
-                                                'maybeempty' => false]);
-
-        echo "</td></tr>";
-        echo "</table>";
-        echo "</div>";
+                        switch_pending.change(function () {
+                            if (switch_pending.is(':checked') === true) {
+                                $('$blockSelector').css({
+                                        'display': 'block',
+                                        'clear': 'both',
+                                        'text-align': 'center'
+                                });
+                            } else {
+                                $('$blockSelector').css({'display': 'none'});
+                            }
+                        });
+                    }
+        });
+        </script>";
     }
 
     /**
@@ -437,7 +411,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *     - withtemplate boolean : template or basic item
      *
      */
-    public static function showForTicket($item) {
+    public static function showForTicket($item)
+    {
         // validation des droits
         if (!Session::haveRight('plugin_moreticket', READ)) {
             return false;
@@ -521,19 +496,28 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return array|bool|mixed
      */
-    public static function getWaitingTicketFromDB($tickets_id, $options = []) {
+    public static function getWaitingTicketFromDB($tickets_id, $options = [])
+    {
         global $DB;
 
-        $dbu = new DbUtils();
         if (sizeof($options) == 0) {
-            $iterator         = $DB->request(
-                "glpi_plugin_moreticket_waitingtickets",
-                '`tickets_id` = ' . $tickets_id . '
-                                                       AND `date_suspension` IN (SELECT max(`date_suspension`)
-                                                FROM `glpi_plugin_moreticket_waitingtickets`
-                                                WHERE `tickets_id` = ' . $tickets_id . ')
-                 AND (UNIX_TIMESTAMP(`date_end_suspension`) = 0 OR UNIX_TIMESTAMP(`date_end_suspension`) IS NULL)'
+            $iterator = $DB->request(
+                ['FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                'WHERE' => ['tickets_id' => $tickets_id,
+                'date_suspension' => new QuerySubQuery([
+                    'SELECT' => ['MAX' => 'date_suspension'],
+                    'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                    'WHERE' => ['tickets_id' => $tickets_id]
+                    ]),
+                    ['OR' => [
+                        new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") = 0"),
+                        new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") IS NULL"),
+                            ]
+                    ]
+                ]
+                ]
             );
+
             $data_WaitingType = [];
             foreach ($iterator as $row) {
                 $data_WaitingType[$row['id']] = $row;
@@ -541,10 +525,13 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
             }
         } else {
             $iterator = $DB->request(
-                "glpi_plugin_moreticket_waitingtickets",
-                "tickets_id = $tickets_id
-                   ORDER BY `date_suspension` DESC
-                   LIMIT " . intval($options['start']) . "," . intval($options['limit'])
+                [
+                    'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                    'WHERE' => ['tickets_id' => $tickets_id],
+                    'ORDERBY' => ['date_suspension DESC'],
+                    'LIMIT' => [intval($options['start']),
+                        intval($options['limit'])],
+                ]
             );
 
             $data_WaitingType = [];
@@ -566,9 +553,72 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
     }
 
     /**
+     * Add a waiting ticket to the element's ticket, or update the latest waiting ticket if there already is one
+     * @param $item TicketTask or ITILFollowup
+     * @return void
+     */
+    public static function addWaitingTicket($item)
+    {
+        $waiting_ticket = new self();
+        if (self::checkMandatory($item->input)) {
+            if (isset($item->input['date_report'])
+                && ($item->input['date_report'] == "0000-00-00 00:00:00"
+                    || empty($item->input['date_report']))) {
+                $item->input['date_report'] = 'NULL';
+            }
+
+            $status = (in_array(
+                $item->input['_job']->fields['status'],
+                [CommonITILObject::SOLVED, CommonITILObject::CLOSED]
+            )) ? CommonITILObject::ASSIGNED : $item->input['_job']->fields['status'];
+
+
+            $tickets_id = null;
+            if ($item->getType() === 'ITILFollowup') {
+                $tickets_id = $item->input['items_id'];
+            } else {
+                $tickets_id = $item->input['tickets_id'];
+            }
+
+            // Then we add tickets informations
+            $input = [
+                'reason'                            => (isset($item->input['reason'])) ? $item->input['reason'] : "",
+                'tickets_id'                        => $tickets_id,
+                'date_report'                       => (isset($item->input['date_report'])) ? $item->input['date_report'] : "NULL",
+                'date_suspension'                   => date("Y-m-d H:i:s"),
+                'date_end_suspension'               => 'NULL',
+                'status'                            => $status,
+                'plugin_moreticket_waitingtypes_id' => (isset($item->input['plugin_moreticket_waitingtypes_id'])) ? $item->input['plugin_moreticket_waitingtypes_id'] : 0
+            ];
+
+            // based on PluginMoreticketWaitingTicket::preUpdateWaitingTicket
+            if ($status == CommonITILObject::WAITING) {
+                unset($input['status']);
+            }
+
+            $waitingTicketData = PluginMoreticketWaitingTicket::getWaitingTicketFromDB($tickets_id);
+
+            if (!$waitingTicketData) {
+                if ($waiting_ticket->add($input)) {
+                    unset($_SESSION['glpi_plugin_moreticket_waiting']);
+                }
+            } else {
+                $waiting_ticket->getFromDB($waitingTicketData['id']);
+                // based on PluginMoreticketWaitingTicket::preUpdateWaitingTicket
+                unset($input['status']);
+                unset($input['date_suspension']);
+                unset($input['date_end_suspension']);
+                $input['id'] = $waitingTicketData['id'];
+                $waiting_ticket->update($input);
+            }
+        }
+    }
+
+    /**
      * @param $item
      */
-    public static function preUpdateWaitingTicket($item) {
+    public static function preUpdateWaitingTicket($item)
+    {
 
         $config = new PluginMoreticketConfig();
         if ($config->useWaiting()) {
@@ -584,7 +634,6 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                 if ($item->fields['status'] != CommonITILObject::WAITING
                     && $item->input['status'] == CommonITILObject::WAITING
                     && self::getWaitingTicketFromDB($item->fields['id']) === false) {
-
                     if (self::checkMandatory($item->input)) {
                         if (isset($item->input['date_report'])
                             && ($item->input['date_report'] == "0000-00-00 00:00:00"
@@ -592,8 +641,10 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                             $item->input['date_report'] = 'NULL';
                         }
 
-                        $status = (in_array($item->fields['status'],
-                                            [CommonITILObject::SOLVED, CommonITILObject::CLOSED]))
+                        $status = (in_array(
+                            $item->fields['status'],
+                            [CommonITILObject::SOLVED, CommonITILObject::CLOSED]
+                        ))
                             ? CommonITILObject::ASSIGNED : $item->fields['status'];
 
                         // Then we add tickets informations
@@ -605,7 +656,6 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                                   'status'                            => $status,
                                   'plugin_moreticket_waitingtypes_id' => (isset($item->input['plugin_moreticket_waitingtypes_id'])) ? $item->input['plugin_moreticket_waitingtypes_id'] : 0];
                         if ($waiting_ticket->add($input)) {
-
                             unset($_SESSION['glpi_plugin_moreticket_waiting']);
                         }
                     } else {
@@ -613,9 +663,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                     }
 
                     // UPDATE
-                } else if ($item->fields['status'] == CommonITILObject::WAITING
+                } elseif ($item->fields['status'] == CommonITILObject::WAITING
                            && $item->input['status'] == CommonITILObject::WAITING) {
-
                     $waiting_ticket_data = self::getWaitingTicketFromDB($item->fields['id']);
                     if (($waiting_ticket_data === false)) {
                         if (self::checkMandatory($item->input)) {
@@ -651,7 +700,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
     /**
      * @param $item
      */
-    public static function postUpdateWaitingTicket($item) {
+    public static function postUpdateWaitingTicket($item)
+    {
         $waiting_ticket = new self();
         // Then we add tickets informations
         if (isset($item->fields['id'])) {
@@ -666,8 +716,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                                           ['date_end_suspension' => null]
                                       ]
                                   ]] + [new QueryExpression(
-                                            'UNIX_TIMESTAMP(date_suspension) <= UNIX_TIMESTAMP(NOW())'
-                                        )
+                                      'UNIX_TIMESTAMP(date_suspension) <= UNIX_TIMESTAMP(NOW())'
+                                  )
                                  ];
 
                     $lastWaiting = $waiting_ticket->find($condition);
@@ -689,7 +739,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return bool
      */
-    public static function preAddWaitingTicket($item) {
+    public static function preAddWaitingTicket($item)
+    {
         if (!is_array($item->input) || !count($item->input)) {
             // Already cancel by another plugin
             return false;
@@ -717,7 +768,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return bool
      */
-    public static function postAddWaitingTicket($item) {
+    public static function postAddWaitingTicket($item)
+    {
         if (!is_array($item->input) || !count($item->input)) {
             // Already cancel by another plugin
             return false;
@@ -758,7 +810,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return array of types
      * */
-    public static function getTypes($all = false) {
+    public static function getTypes($all = false)
+    {
         if ($all) {
             return self::$types;
         }
@@ -780,18 +833,6 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
     }
 
     /**
-     * @return string
-     */
-    public static function queryTicketWaiting() {
-        $query = "SELECT `glpi_tickets`.`id` AS tickets_id
-                FROM `glpi_tickets`
-                WHERE `glpi_tickets`.`status` = '" . Ticket::WAITING . "'
-                AND `is_deleted` = 0";
-
-        return $query;
-    }
-
-    /**
      * Cron action
      *
      * @param  $task for log
@@ -800,7 +841,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      * @global $DB
      * @global $CFG_GLPI
      */
-    public static function cronMoreticketWaitingTicket($task = null) {
+    public static function cronMoreticketWaitingTicket($task = null)
+    {
         global $DB;
 
         if ($task->fields["state"] == CronTask::STATE_DISABLE) {
@@ -812,12 +854,17 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
 
         $waiting_ticket = new self();
         $ticket         = new Ticket();
-        $ticketTask     = new TicketTask();
+        $followup       = new ITILFollowup();
         $log            = new Log();
         $config         = new PluginMoreticketConfig();
         $content        = __("Waiting ticket exceedeed", 'moreticket');
 
-        $query_ticket_waiting = self::queryTicketWaiting();
+        $query_ticket_waiting = [
+            'SELECT' =>'id AS tickets_id',
+            'FROM' => 'glpi_tickets',
+            'WHERE' => ['is_deleted' => 0,
+                'status' => Ticket::WAITING]
+        ];
         foreach ($DB->request($query_ticket_waiting) as $data) {
             // Update ticket only if last waiting has empty end of suspension
             $waiting = $waiting_ticket->getWaitingTicketFromDB($data['tickets_id']);
@@ -829,10 +876,12 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                                  'status' => $waiting['status']]);
                 $waiting_ticket->update(['id'                  => $waiting['id'],
                                          'date_end_suspension' => date("Y-m-d H:i:s")]);
-                if ($config->addTaskStopWaiting()) {
-                    $ticketTask->add(['tickets_id' => $ticket->getID(),
-                                      'is_private' => 1,
-                                      'content'    => Toolbox::addslashes_deep($content), 'state' => 2]);
+                if ($config->addFollowupStopWaiting()) {
+                    $followup->add([
+                        'itemtype' => Ticket::getType(),
+                        'items_id' => $ticket->getID(),
+                        'content'    => $content
+                    ]);
                 }
                 $cron_status = 1;
                 $task->addVolume(1);
@@ -851,7 +900,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return array
      */
-    public static function cronInfo($name) {
+    public static function cronInfo($name)
+    {
         switch ($name) {
             case 'MoreticketWaitingTicket':
                 return [
@@ -872,7 +922,8 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
      *
      * @return Nothing (display)
      * */
-    function showQuestionSign($ID, $options = []) {
+    function showQuestionSign($ID, $options = [])
+    {
 
         global $CFG_GLPI;
         // validation des droits
@@ -881,7 +932,6 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
         }
         $ticket = new Ticket();
         if ($ID > 0) {
-
             $ticket->getFromDB($ID);
             if (!$this->fields = self::getWaitingTicketFromDB($ID)) {
 //                $this->getEmpty();
@@ -903,15 +953,15 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
         echo "</br>";
         echo "<table class='moreticket_waiting_ticket_followup' id='c2_menu'>";
         echo "<tr><td>";
-        echo __('Ticket waiting',"moreticket");
+        echo __('Ticket waiting', "moreticket");
 //      if ($config->mandatoryWaitingReason() == true) {
 //         echo "&nbsp;:&nbsp;<span class='red'>*</span>&nbsp;";
 //      }
         echo "</td><td>";
         self::showSwitchField("question", 1);
 
-        Ajax::updateItemOnEvent("question","fakeupdate",$CFG_GLPI["root_doc"].PLUGIN_MORETICKET_DIR_NOFULL."/ajax/updatestatus.php",["question"=>'__VALUE__',"status"=>$ticket->getField("status")]);
-        Ajax::updateItem("fakeupdate",$CFG_GLPI["root_doc"].PLUGIN_MORETICKET_DIR_NOFULL."/ajax/updatestatus.php",["question"=>'1',"status"=>$ticket->getField("status")]);
+        Ajax::updateItemOnEvent("question", "fakeupdate", $CFG_GLPI["root_doc"].PLUGIN_MORETICKET_WEBDIR."/ajax/updatestatus.php", ["question"=>'__VALUE__',"status"=>$ticket->getField("status")]);
+        Ajax::updateItem("fakeupdate", $CFG_GLPI["root_doc"].PLUGIN_MORETICKET_WEBDIR."/ajax/updatestatus.php", ["question"=>'1',"status"=>$ticket->getField("status")]);
 
         echo "</td></tr>";
 
@@ -920,24 +970,25 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
         echo "</div>";
     }
 
-    function showSwitchField($name, $value) {
+    function showSwitchField($name, $value)
+    {
 
         echo Html::hidden($name, ['id'    => $name,
             'value' => $value]);
         echo Html::scriptBlock("(function(){
                              var toggleButton = $('.$name');
                              toggleButton.click(function() {
-                             if ($(this).hasClass('fa-toggle-on')) {
-                                   toggleButton.removeClass('fa-toggle-on');
-                                   toggleButton.addClass('fa-toggle-off');
+                             if ($(this).hasClass('toggle-right')) {
+                                   toggleButton.removeClass('toggle-right');
+                                   toggleButton.addClass('toggle-left');
                                    toggleButton.removeClass('enabled');
                                    toggleButton.addClass('disabled');
                                    document.getElementById('$name').value = '0';
                                    var event = new Event('change');
                                    document.getElementById('$name').dispatchEvent(event);
                                  } else {
-                                   toggleButton.removeClass('fa-toggle-off');
-                                   toggleButton.addClass('fa-toggle-on');
+                                   toggleButton.removeClass('toggle-left');
+                                   toggleButton.addClass('toggle-right');
                                    toggleButton.removeClass('disabled');
                                    toggleButton.addClass('enabled');
                                    document.getElementById('$name').value = '1';
@@ -947,9 +998,114 @@ class PluginMoreticketWaitingTicket extends CommonDBTM
                              });
                            })();");
         if ($value == 1) {
-            echo "<a class=\"button\"><i class=\"$name fa-fw fas fa-2x fa-toggle-on enabled\"></i></a>";
+            echo "<a class=\"button\"><i style='font-size: 2em;' class=\"ti $name toggle-right enabled\"></i></a>";
         } else {
-            echo "<a class=\"button\"><i class=\"$name fa-fw fas fa-2x fa-toggle-off disabled\"></i></a>";
+            echo "<a class=\"button\"><i class=\"ti $name toggle-left disabled\"></i></a>";
+        }
+    }
+
+    /**
+     * Delete all elements that could have been added prior to bugfix when adding task/followup
+     * @return void
+     */
+    public static function deleteDuplicates()
+    {
+        global $DB;
+        $waitingTicket = new PluginMoreticketWaitingTicket();
+
+        // latest element added to each ticket with at least one duplicate
+
+        $iterator = $DB->request(
+            [
+                'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                'WHERE' => [
+                    'date_suspension' => new QuerySubQuery([
+                        'SELECT' => ['MAX' => 'date_suspension'],
+                        'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                        'GROUPBY' => ['tickets_id']
+                    ]),
+                    [
+                        'OR' =>
+                            new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") = 0"),
+                        new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") IS NULL"),
+                    ],
+                    'tickets_id' => new QuerySubQuery([
+                        'SELECT' => ['tickets_id'],
+                        'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                        'WHERE' => [
+                            'OR' =>
+                                new QueryExpression(
+                                    "UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") = 0"
+                                ),
+                            new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") IS NULL"),
+                        ],
+                        'GROUPBY' => ['tickets_id'],
+                        'HAVING' => [new QueryExpression("COUNT(tickets_id) > 1")]
+                    ]),
+                ]
+            ]
+        );
+
+        $duplicates = 0;
+        foreach ($iterator as $row) {
+            $tickets_id = $row['tickets_id'];
+
+            // get the most recent where status != WAITING
+
+            $iteratorStatus = $DB->request(
+                [
+                    'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                    'WHERE' => [
+                        'date_suspension' => new QuerySubQuery([
+                            'SELECT' => ['MAX' => 'date_suspension'],
+                            'FROM' => 'glpi_plugin_moreticket_waitingtickets',
+                            'WHERE' => [
+                                'tickets_id' => $tickets_id,
+                                'status' => ['<>', CommonITILObject::WAITING]
+                            ]
+                        ]),
+                        [
+                            'OR' =>
+                                new QueryExpression(
+                                    "UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") = 0"
+                                ),
+                            new QueryExpression("UNIX_TIMESTAMP(" . $DB->quoteName("date_end_suspension") . ") IS NULL"),
+                        ],
+                        'tickets_id' => $tickets_id,
+                        'status' => ['<>', CommonITILObject::WAITING]
+                    ]
+                ]
+            );
+
+            $status = CommonITILObject::ASSIGNED;
+            foreach ($iteratorStatus as $rowStatus) {
+                $status = $rowStatus['status'];
+            }
+
+            // update the one most recently added to set its status at the status of the one found before
+            $waitingTicket->getFromDB($row['id']);
+            if ($waitingTicket->fields['status'] == CommonITILObject::WAITING) {
+                $DB->update(
+                    'glpi_plugin_moreticket_waitingtickets',
+                    ['status' => $status],
+                    ['id' => $row['id']]
+                );
+            }
+
+            // delete all those not marked as ended except for the one that was updated
+            $DB->delete(
+                'glpi_plugin_moreticket_waitingtickets',
+                [
+                    'tickets_id' => $tickets_id,
+                    'date_end_suspension' => null,
+                    'id' => ['!=', $row['id']]
+                ]
+            );
+            $duplicates++;
+        }
+
+        if ($duplicates) {
+            Session::addMessageAfterRedirect(sprintf(__('%s duplicates deleted', 'moreticket'), $duplicates));
         }
     }
 }

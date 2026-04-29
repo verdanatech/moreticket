@@ -1,0 +1,171 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# INOUE Daisuke, 2025
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-10-08 15:17+0200\n"
+"PO-Revision-Date: 2020-11-02 16:11+0000\n"
+"Last-Translator: INOUE Daisuke, 2025\n"
+"Language-Team: Japanese (Japan) (https://app.transifex.com/infotelGLPI/teams/50826/ja_JP/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja_JP\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: inc/closeticket.class.php:679
+#, php-format
+msgid "%1$s added closing informations"
+msgstr "%1$s が終了情報を追加"
+
+#: inc/closeticket.class.php:721
+#, php-format
+msgid "%1$s deleted closing informations"
+msgstr "%1$s が終了情報を削除"
+
+#: inc/closeticket.class.php:700
+#, php-format
+msgid "%1$s updated closing informations"
+msgstr "%1$s が終了情報を更新"
+
+#: inc/waitingticket.class.php:1108
+#, php-format
+msgid "%s duplicates deleted"
+msgstr "%s 件の重複を削除しました"
+
+#: inc/profile.class.php:180
+msgid "Adding a justification of urgency"
+msgstr "緊急性に正当性を追加"
+
+#: hook.php:261 hook.php:268 hook.php:275 hook.php:282
+#: inc/closeticket.class.php:77 inc/closeticket.class.php:84
+#: inc/closeticket.class.php:125 inc/closeticket.class.php:192
+#: inc/closeticket.class.php:348 inc/closeticket.class.php:402
+msgid "Close ticket informations"
+msgstr "チケット終了情報"
+
+#: hook.php:324
+msgid "Duration is mandatory"
+msgstr "期間は必須です"
+
+#: inc/waitingticket.class.php:908
+msgid "End of standby ticket"
+msgstr "準備チケットの終了"
+
+#: inc/profile.class.php:188
+msgid "Hide task duration in tickets"
+msgstr "チケットにタスクの期間を表示しない"
+
+#: inc/urgencyticket.class.php:72 inc/urgencyticket.class.php:169
+msgid "Justification"
+msgstr "正当性"
+
+#: inc/profile.class.php:50 inc/profile.class.php:217 setup.php:130
+msgid "More ticket"
+msgstr "チケット拡張"
+
+#: front/config.form.php:63
+msgid "Please activate the plugin"
+msgstr "プラグインを有効にしてください"
+
+#: inc/waitingticket.class.php:144 inc/waitingticket.class.php:264
+#: inc/waitingticket.class.php:341 inc/waitingticket.class.php:450
+msgid "Postponement date"
+msgstr "再開予定日"
+
+#: inc/waitingticket.class.php:184
+msgid "Postponement date is inferior of today's date"
+msgstr "再開予定日は現在日付より未来に設定してください"
+
+#: inc/waitingticket.class.php:148 inc/waitingticket.class.php:248
+#: inc/waitingticket.class.php:334 inc/waitingticket.class.php:448
+msgid "Reason"
+msgstr "理由"
+
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:238
+msgctxt "button"
+msgid "Save"
+msgstr "保存"
+
+#: inc/closeticket.class.php:141 inc/closeticket.class.php:522
+msgid "Solution description"
+msgstr "解決情報"
+
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:126
+msgid "Status used to display solution block"
+msgstr "解決ブロックを表示するのに利用する状態"
+
+#: inc/waitingticket.class.php:447
+msgid "Suspension date"
+msgstr "中断日"
+
+#: inc/waitingticket.class.php:451
+msgid "Suspension end date"
+msgstr "実再開日"
+
+#: inc/closeticket.class.php:161
+msgid "Ticket cannot be closed"
+msgstr "チケットを終了できません"
+
+#: inc/urgencyticket.class.php:97 inc/waitingticket.class.php:180
+msgid "Ticket cannot be saved"
+msgstr "チケットを保存できません"
+
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:96
+msgid "Ticket solution and close"
+msgstr "チケットの解決と終了"
+
+#: inc/waitingticket.class.php:444 inc/waitingticket.class.php:487
+msgid "Ticket suspension history"
+msgstr "チケットの延期履歴"
+
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:177
+msgid "Ticket urgency"
+msgstr "チケットの緊急性"
+
+#: inc/waitingticket.class.php:956
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:43
+msgid "Ticket waiting"
+msgstr "保留チケット"
+
+#: /c/wamp/www/glpi11symfony/marketplace/moreticket/templates/config.html.twig:201
+msgid "Update ticket status"
+msgstr "チケットの状態を更新"
+
+#: hook.php:296
+msgid "Updated by a user"
+msgstr "ユーザーが更新"
+
+#: inc/urgencyticket.class.php:95
+msgid "Urgency ticket cannot be saved"
+msgstr "チケットの緊急性を保存できません"
+
+#: inc/waitingticket.class.php:70
+msgid "Waiting ticket"
+msgid_plural "Waiting tickets"
+msgstr[0] "保留チケット"
+
+#: inc/waitingticket.class.php:178
+msgid "Waiting ticket cannot be saved"
+msgstr "保留チケットを保存できません"
+
+#: inc/waitingticket.class.php:860
+msgid "Waiting ticket exceedeed"
+msgstr "チケットの保留を延長"
+
+#: inc/waitingtype.class.php:50
+msgid "Waiting type"
+msgid_plural "Waiting types"
+msgstr[0] "保留型"
+
+#: hook.php:323
+msgid "Warning"
+msgstr "警告"
